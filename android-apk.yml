@@ -50,6 +50,11 @@ jobs:
           cd "$GITHUB_WORKSPACE/$PROJECT_DIR"
           echo "Project directory: $(pwd)"
           test -f package.json || { echo "::error::package.json missing"; exit 1; }
+          if [ ! -f www/index.html ] && [ -f index.html ]; then
+            mkdir -p www
+            cp index.html www/index.html
+            echo "::warning::index.html was outside www, copied it into www/"
+          fi
           test -f www/index.html || { echo "::error::www/index.html missing. Ensure the webpage is inside the www folder."; find . -maxdepth 4 -type f | sort; exit 1; }
           echo "Verified package.json, capacitor.config.ts and www/index.html"
           ls -la www
@@ -70,7 +75,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$HOME/.android"
-          cp "$GITHUB_WORKSPACE/$PROJECT_DIR/debug.keystore" "$HOME/.android/debug.keystore"
+          if [ -f "$GITHUB_WORKSPACE/$PROJECT_DIR/debug.keystore" ]; then
+            cp "$GITHUB_WORKSPACE/$PROJECT_DIR/debug.keystore" "$HOME/.android/debug.keystore"
+          else
+            echo "::warning::debug.keystore not uploaded, future updates will need an uninstall first"
+          fi
 
       - name: Build debug APK
         shell: bash
