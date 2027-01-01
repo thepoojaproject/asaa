@@ -50,12 +50,24 @@ jobs:
           cd "$GITHUB_WORKSPACE/$PROJECT_DIR"
           echo "Project directory: $(pwd)"
           test -f package.json || { echo "::error::package.json missing"; exit 1; }
-          if [ ! -f www/index.html ] && [ -f index.html ]; then
-            mkdir -p www
-            cp index.html www/index.html
-            echo "::warning::index.html was outside www, copied it into www/"
+          if [ ! -f www/index.html ]; then
+            pages() { find . -type f -iname '*.htm*' -not -path './node_modules/*' -not -path './android/*' -not -path './.git/*' -exec grep -l "$1" {} + | head -n 1; }
+            FOUND="$(pages scheduleReminders || true)"
+            if [ -z "$FOUND" ]; then FOUND="$(pages 'Recharge Reminder' || true)"; fi
+            if [ -n "$FOUND" ]; then
+              mkdir -p www
+              cp "$FOUND" www/index.html
+              echo "::warning::Using $FOUND as www/index.html"
+            fi
           fi
-          test -f www/index.html || { echo "::error::www/index.html missing. Ensure the webpage is inside the www folder."; find . -maxdepth 4 -type f | sort; exit 1; }
+          if [ ! -f www/index.html ]; then
+            echo "::error::The app page (index.html) is not in this repository. Upload it. Files found:"
+            find . -type f -not -path './node_modules/*' -not -path './.git/*'
+            exit 1
+          fi
+          if ! grep -q scheduleReminders www/index.html; then
+            echo "::warning::This is the OLD index.html. Upload the new one to get the fixes."
+          fi
           echo "Verified package.json, capacitor.config.ts and www/index.html"
           ls -la www
 
